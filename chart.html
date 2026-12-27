@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ba Zi Chart</title>
+<p id="msg" style="font-family:sans-serif;padding:20px">Loading chart...</p>
+<script>
+(async function () {
+  var msg = document.getElementById('msg');
+  var id = (new URLSearchParams(location.search).get('id') || '').trim();
+  if (!id) { msg.textContent = 'Missing chart ID.'; return; }
+  var pin = null;
+  try { pin = localStorage.getItem('baziPin'); } catch (e) {}
+  if (!pin) pin = prompt('Enter PIN');
+  if (!pin) { msg.textContent = 'PIN required. Reload to try again.'; return; }
+  try {
+    var res = await fetch('https://script.google.com/macros/s/AKfycbzHrSl5Y73of49tR4qj6yfD7tyBsuEi30_JQirucaLEugXitaijFS7lQ7-21zJakLlw/exec', {
+      method: 'POST', credentials: 'omit',
+      body: JSON.stringify({ api: 'getChartHtml', arg: id, pin: pin })
+    });
+    var out = await res.json();
+    if (!out.ok) {
+      if (out.error === 'Wrong PIN') { try { localStorage.removeItem('baziPin'); } catch (e) {} }
+      msg.textContent = (out.error || out.message) + '. Reload to try again.';
+      return;
+    }
+    try { localStorage.setItem('baziPin', pin); } catch (e) {}
+    document.open(); document.write(out.result); document.close();
+  } catch (e) {
+    msg.textContent = 'Could not load chart: ' + e.message;
+  }
+})();
+</script>
